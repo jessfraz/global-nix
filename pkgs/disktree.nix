@@ -19,6 +19,7 @@ rustPlatform.buildRustPackage {
   pname = "disktree";
   version = (builtins.fromTOML (builtins.readFile "${src}/Cargo.toml")).workspace.package.version;
   inherit src;
+  patches = lib.optional (src.rev or null == "73bdbb305d86dc7dbea60041c0df7e6963903790") ./disktree-portable-tests.patch;
 
   cargoLock.lockFile = "${src}/Cargo.lock";
   cargoBuildFlags = ["--package=disktree-app"];
