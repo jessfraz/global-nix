@@ -1,0 +1,45 @@
+--- a/crates/disktree-core/src/removal.rs
++++ b/crates/disktree-core/src/removal.rs
+@@ -1914,7 +1914,14 @@
+         let raw_name =
+             std::ffi::OsString::from_vec(b"ambiguous-\xff-name".to_vec());
+         let raw_path = temp.path().join(raw_name);
+-        fs::write(&raw_path, b"raw entry").expect("write raw entry");
++        if let Err(error) = fs::write(&raw_path, b"raw entry") {
++            // APFS does not support this invalid UTF-8 filename fixture.
++            #[cfg(target_os = "macos")]
++            if error.raw_os_error() == Some(rustix::io::Errno::ILSEQ.raw_os_error()) {
++                return;
++            }
++            panic!("write raw entry: {error}");
++        }
+         let sibling = temp.path().join("ambiguous-\u{fffd}-name");
+         fs::write(&sibling, b"literal replacement character")
+             .expect("write sibling");
+@@ -1970,7 +1977,14 @@
+             std::ffi::OsString::from_vec(b"ambiguous-\xff-dir".to_vec());
+         let raw_dir = temp.path().join(raw_name);
+         let sibling_dir = temp.path().join("ambiguous-\u{fffd}-dir");
+-        fs::create_dir(&raw_dir).expect("create raw directory");
++        if let Err(error) = fs::create_dir(&raw_dir) {
++            // APFS does not support this invalid UTF-8 filename fixture.
++            #[cfg(target_os = "macos")]
++            if error.raw_os_error() == Some(rustix::io::Errno::ILSEQ.raw_os_error()) {
++                return;
++            }
++            panic!("create raw directory: {error}");
++        }
+         fs::create_dir(&sibling_dir).expect("create sibling directory");
+         let raw_child = raw_dir.join("witness.bin");
+         let sibling_child = sibling_dir.join("witness.bin");
+--- a/crates/disktree-core/src/space.rs
++++ b/crates/disktree-core/src/space.rs
+@@ -1256,7 +1256,7 @@
+ gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw 0 0
+ none /mnt/ramdisk ramfs rw 0 0
+ ";
+-        let points: Vec<PathBuf> = volumes_in(&parse_mounts(table))
++        let points: Vec<PathBuf> = volume_roots_in(&parse_mounts(table))
+             .iter()
+             .map(|volume| volume.point.clone())
+             .collect();
