@@ -138,7 +138,7 @@ in {
         (agent "nyf64ypiujz6gqvrpgfj46wnbm" "credential" ["SCHWAB_CLIENT_SECRET"])
       ];
     };
-    openai = one (agent "4h647lw22xr6jjsqokq2kaxb4a" "apikey" ["OPENAI_API_KEY"]);
+    openai = one (agent "tqkg2jlummdiggbmzaiod35gke" "apikey" ["OPENAI_API_KEY"]);
     anthropic = one (agent "mj7p4uvfro3d7e6ispuyfv4x5i" "apikey" ["ANTHROPIC_API_KEY"]);
     bayou = one (agent "6cwnp6sf3fstecpd7zeapjxdxa" "apikey" ["BAYOU_API_KEY"]);
     google-ai = one (agent "r4lg7dwtp6kj4gb2zfcym234ai" "credential" ["GOOGLE_API_KEY"]);
@@ -155,7 +155,7 @@ in {
       (agent "u67k6tivychxtzjq27yvpr5s7u" "nas-smb-username" ["NAS_SMB_USERNAME"])
       (agent "u67k6tivychxtzjq27yvpr5s7u" "nas-smb-password" ["NAS_SMB_PASSWORD"])
     ];
-    tailscale = one (agent "wtljtr2cgswlvjmxzjd7j7bph4" "apikey" ["TAILSCALE_API_KEY"]);
+    tailscale = one (agent "f2wwved27a6pnddan3rvmtgfkq" "apikey" ["TAILSCALE_API_KEY"]);
     home-assistant = {
       secrets = [
         (agent "zioylg6fnbsthzgeupabcfwlse" null ["HOME_ASSISTANT_URL" "HASS_SERVER"]
