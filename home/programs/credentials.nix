@@ -156,6 +156,7 @@ in {
       (agent "u67k6tivychxtzjq27yvpr5s7u" "nas-smb-password" ["NAS_SMB_PASSWORD"])
     ];
     tailscale = one (agent "f2wwved27a6pnddan3rvmtgfkq" "apikey" ["TAILSCALE_API_KEY"]);
+    "tailscale.zoo" = one (agent "2a2f6zgteg3y6ccpbzqlpzb3yy" "apikey" ["TAILSCALE_API_KEY"]);
     home-assistant = {
       secrets = [
         (agent "zioylg6fnbsthzgeupabcfwlse" null ["HOME_ASSISTANT_URL" "HASS_SERVER"]
