@@ -23,14 +23,18 @@ processed=0
 skipped=0
 errors=0
 
-# Query both viewer review state and auto-merge state at once so repeated runs stay idempotent.
+# Read review state, existing auto-merge, and repo and branch merge settings together.
 # shellcheck disable=SC2016
 PR_STATE_QUERY='query($owner: String!, $name: String!, $number: Int!) {
   viewer {
     login
   }
   repository(owner: $owner, name: $name) {
+    autoMergeAllowed
     pullRequest(number: $number) {
+      mergeQueue {
+        id
+      }
       autoMergeRequest {
         enabledAt
       }
@@ -40,6 +44,34 @@ PR_STATE_QUERY='query($owner: String!, $name: String!, $number: Int!) {
             login
           }
           state
+        }
+      }
+    }
+  }
+}'
+
+# shellcheck disable=SC2016
+PR_MERGE_READINESS_QUERY='query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    autoMergeAllowed
+    squashMergeAllowed
+    rebaseMergeAllowed
+    mergeCommitAllowed
+    pullRequest(number: $number) {
+      state
+      mergeStateStatus
+      mergeQueue {
+        id
+      }
+      headRefOid
+      commits(last: 1) {
+        nodes {
+          commit {
+            oid
+            statusCheckRollup {
+              state
+            }
+          }
         }
       }
     }
@@ -94,6 +126,9 @@ Approves and enables auto-merge for:
    - TypeScript: update-spec-typescript / "Update lang spec docs for typescript"
 6) Homebrew formula PRs in KittyCAD/homebrew-kittycad from the Zoo GitHub App:
    - "Update tap formula" / update-tap-formula
+
+When auto-merge is disabled and the base branch has no merge queue, merges
+eligible PRs directly after CI passes on the current head.
 EOF
 }
 
@@ -144,6 +179,7 @@ stop_if_uncertain() {
 fetch_pr_state_json() {
   local repo="$1"
   local pr="$2"
+  local query="${3:-$PR_STATE_QUERY}"
   local owner="${repo%%/*}"
   local name="${repo#*/}"
 
@@ -151,7 +187,7 @@ fetch_pr_state_json() {
     -f owner="$owner" \
     -f name="$name" \
     -F number="$pr" \
-    -f query="$PR_STATE_QUERY" 2>/dev/null || true
+    -f query="$query" 2>/dev/null || true
 }
 
 viewer_already_approved_pr() {
@@ -177,6 +213,17 @@ auto_merge_already_enabled() {
   printf '%s\n' "$pr_state_json" | jq -e '
     .data.repository.pullRequest != null
     and .data.repository.pullRequest.autoMergeRequest != null
+  ' >/dev/null 2>&1
+}
+
+auto_merge_is_disabled() {
+  local pr_state_json="$1"
+
+  # A base branch with a merge queue can still auto-merge when the repo setting is off.
+  printf '%s\n' "$pr_state_json" | jq -e '
+    .data.repository
+    | .autoMergeAllowed == false
+      and (.pullRequest | .autoMergeRequest == null and has("mergeQueue") and .mergeQueue == null)
   ' >/dev/null 2>&1
 }
 
@@ -226,6 +273,51 @@ enable_auto_merge() {
   return 1
 }
 
+merge_when_ci_passes() {
+  local repo="$1"
+  local pr="$2"
+  local readiness_json candidate head_sha method output rc
+
+  # Recheck readiness after the approval step and bind the CI result to the head SHA.
+  readiness_json="$(fetch_pr_state_json "$repo" "$pr" "$PR_MERGE_READINESS_QUERY")"
+  candidate="$(printf '%s\n' "$readiness_json" | jq -r '
+    select(.errors == null)
+    | .data.repository as $repo
+    | select($repo.autoMergeAllowed == false)
+    | (if $repo.squashMergeAllowed then "squash"
+       elif $repo.rebaseMergeAllowed then "rebase"
+       elif $repo.mergeCommitAllowed then "merge"
+       else empty end) as $method
+    | $repo.pullRequest
+    | select(.state == "OPEN" and has("mergeQueue") and .mergeQueue == null)
+    | select(.mergeStateStatus == "CLEAN" or .mergeStateStatus == "HAS_HOOKS" or .mergeStateStatus == "UNSTABLE")
+    | .headRefOid as $head
+    | .commits.nodes[]?.commit
+    | select($head != null and .oid == $head and .statusCheckRollup.state == "SUCCESS")
+    | [$head, $method] | @tsv
+  ' 2>/dev/null)" || candidate=""
+
+  if [ -z "$candidate" ]; then
+    log "waiting for green CI and merge eligibility (auto-merge disabled): $repo#$pr"
+    skipped=$((skipped + 1))
+    return 0
+  fi
+  IFS=$'\t' read -r head_sha method <<< "$candidate"
+
+  if [ "$DRY_RUN" -eq 1 ]; then
+    log "[dry-run] direct merge ($method) -> $repo#$pr"
+    processed=$((processed + 1))
+  elif output="$(gh pr merge "$pr" -R "$repo" "--$method" --match-head-commit "$head_sha" --delete-branch=false 2>&1)"; then
+    log "merged directly ($method): $repo#$pr"
+    processed=$((processed + 1))
+  else
+    rc=$?
+    stop_if_uncertain "$rc" "direct merge ($method) for $repo#$pr" "$output"
+    warn "failed to merge directly ($method) for $repo#$pr (exit $rc): $output"
+    errors=$((errors + 1))
+  fi
+}
+
 approve_pr() {
   local repo="$1"
   local pr="$2"
@@ -272,7 +364,9 @@ process_pr() {
     pr_state_json=""
   fi
   approve_pr "$repo" "$pr" "$pr_state_json"
-  if enable_auto_merge "$repo" "$pr" "$pr_state_json"; then
+  if auto_merge_is_disabled "$pr_state_json"; then
+    merge_when_ci_passes "$repo" "$pr"
+  elif enable_auto_merge "$repo" "$pr" "$pr_state_json"; then
     processed=$((processed + 1))
   else
     errors=$((errors + 1))

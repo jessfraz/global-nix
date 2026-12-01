@@ -28,6 +28,111 @@ class PullRequest:
 
 
 class AutomergeTests(unittest.TestCase):
+    def test_disabled_auto_merge_uses_direct_merge_only_for_green_current_head(
+        self,
+    ) -> None:
+        zoo_bot = Author("app/zoo-github-actions-auth")
+        prs = {
+            "KittyCAD/documentation": [
+                PullRequest(
+                    1121,
+                    "Update KCL docs",
+                    "update-kcl-docs",
+                    Author("app/modeling-app-github-app"),
+                ),
+                *[
+                    PullRequest(
+                        number,
+                        f"Update CLI docs for 1.0.{number}",
+                        f"update-docs-1.0.{number}",
+                        zoo_bot,
+                    )
+                    for number in range(1122, 1128)
+                ],
+            ],
+            "KittyCAD/homebrew-kittycad": [
+                PullRequest(3, "Update tap formula", "update-tap-formula", zoo_bot),
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            calls = Path(temporary) / "writes"
+            listing = Path(temporary) / "prs.json"
+            listing.write_text(
+                json.dumps(
+                    {repo: [asdict(pr) for pr in rows] for repo, rows in prs.items()}
+                )
+            )
+            result = self.run_script(
+                """source "$1"
+calls="$2"
+listing="$3"
+gh() {
+  case "$1 $2" in
+    'pr list') jq -c --arg repo "$4" '.[$repo] // []' "$listing" ;;
+    'search prs') printf '[]\\n' ;;
+    'api graphql')
+      allowed=false
+      queue=null
+      ci=SUCCESS
+      merge_state=CLEAN
+      checked_head=abcdef123456
+      case "$8" in
+        number=1121) ;;
+        number=1122) queue='{"id":"queue"}' ;;
+        number=1123) ci=PENDING ;;
+        number=1124) ci=FAILURE ;;
+        number=1125) checked_head=123456abcdef ;;
+        number=1126) merge_state=BLOCKED ;;
+        number=1127) ci= ;;
+        number=3) allowed=true ;;
+        *) return 90 ;;
+      esac
+      jq -nc --argjson allowed "$allowed" --argjson queue "$queue" \\
+        --arg ci "$ci" --arg merge_state "$merge_state" --arg checked_head "$checked_head" '
+        {data: {viewer: {login: "reviewer"}, repository: {
+          autoMergeAllowed: $allowed, squashMergeAllowed: true, rebaseMergeAllowed: false,
+          mergeCommitAllowed: false, pullRequest: {
+            autoMergeRequest: null, mergeQueue: $queue, latestOpinionatedReviews: {nodes: []},
+            state: "OPEN", headRefOid: "abcdef123456", mergeStateStatus: $merge_state,
+            commits: {nodes: [{commit: {oid: $checked_head, statusCheckRollup:
+              (if $ci == "" then null else {state: $ci} end)}}]}
+          }}}}' ;;
+    'pr review') printf 'approve %s#%s\\n' "$5" "$3" >> "$calls" ;;
+    'pr merge')
+      printf '%s\\n' "$*" >> "$calls"
+      if [ "$3" = 1121 ] && [ "$6" = --auto ]; then
+        printf 'GraphQL: Auto merge is not allowed for this repository\\n' >&2
+        return 70
+      fi ;;
+    *) return 90 ;;
+  esac
+}
+GH_TOKEN=test main
+""",
+                str(calls),
+                str(listing),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(
+                "merged directly (squash): KittyCAD/documentation#1121", result.stdout
+            )
+            self.assertIn("processed=3 skipped=5 errors=0", result.stdout)
+            self.assertEqual(
+                calls.read_text().splitlines(),
+                [
+                    "approve KittyCAD/documentation#1121",
+                    "pr merge 1121 -R KittyCAD/documentation --squash --match-head-commit abcdef123456 --delete-branch=false",
+                    "approve KittyCAD/documentation#1122",
+                    "pr merge 1122 -R KittyCAD/documentation --auto --squash --delete-branch=false",
+                    *[
+                        f"approve KittyCAD/documentation#{number}"
+                        for number in range(1123, 1128)
+                    ],
+                    "approve KittyCAD/homebrew-kittycad#3",
+                    "pr merge 3 -R KittyCAD/homebrew-kittycad --auto --squash --delete-branch=false",
+                ],
+            )
+
     def test_scan_handles_large_json_and_preserves_processing_counters(self) -> None:
         spec = PullRequest(
             1,
