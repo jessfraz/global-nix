@@ -36,7 +36,7 @@
     };
 
     dotfiles = {
-      url = "github:jessfraz/dotfiles/78e996279d99466fcd360658ee8711bee75b95ee";
+      url = "github:jessfraz/dotfiles/1f6f2a05614bc87fb960740ab597243e47f849c0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
