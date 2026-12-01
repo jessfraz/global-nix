@@ -374,11 +374,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794521328,
-        "narHash": "sha256-YccKc0qNPIXzuTvw8fN/z6ZKOxMwv28jEWwddpbzJx8=",
+        "lastModified": 1796083832,
+        "narHash": "sha256-Qh0shlCTlKCoKvFLVT3wItSg2PMVXqC8ILVzcRB4+vU=",
         "owner": "jessfraz",
         "repo": "ha-property",
-        "rev": "674f841567f666ed05924a4f5567bcbd371fcece",
+        "rev": "235d5ebcf0643cb0280d26350fa2ea4fd5425953",
         "type": "github"
       },
       "original": {
@@ -398,11 +398,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794881635,
-        "narHash": "sha256-deyxY0TNY35+S6pNgvMfimB2Qgbya+6TFyGTajA4Rew=",
+        "lastModified": 1796079422,
+        "narHash": "sha256-VMPLaGZf1SF3ZUq+UrFx4B0JG0GwnL43Y31vyVMQMyg=",
         "owner": "jessfraz",
         "repo": "ha-utilities",
-        "rev": "bd48d4505841c101b9a65168baaded703e2bcd6b",
+        "rev": "e1437eeb171f0e38e9e57878799da49e38042623",
         "type": "github"
       },
       "original": {
