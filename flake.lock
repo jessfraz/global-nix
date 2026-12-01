@@ -75,17 +75,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796093604,
-        "narHash": "sha256-jItOSWHf2r+DDB4zKKdcGAc8qe4x2FLzZg+7rEFDnKU=",
+        "lastModified": 1796094862,
+        "narHash": "sha256-CjpM+ICqkEf3glUiLWoEHW43Wpj1+MXE6cHaqguG33g=",
         "owner": "jessfraz",
         "repo": "dotfiles",
-        "rev": "d091c72f2103fc3d43497cd738e9f92464c1a9e3",
+        "rev": "15a1502a28c7ebe4fc8975014bcb916f5254b7d8",
         "type": "github"
       },
       "original": {
         "owner": "jessfraz",
         "repo": "dotfiles",
-        "rev": "d091c72f2103fc3d43497cd738e9f92464c1a9e3",
+        "rev": "15a1502a28c7ebe4fc8975014bcb916f5254b7d8",
         "type": "github"
       }
     },
