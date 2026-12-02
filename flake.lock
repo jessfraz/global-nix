@@ -326,11 +326,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796173795,
-        "narHash": "sha256-HCJIP2J6IUuCJ/7q7LIPmTgSKdZ1CwcQnxMZd11bShA=",
+        "lastModified": 1796239309,
+        "narHash": "sha256-lBPehcTE/raZBwwnE2AP6aPAxHAtVUxv12qxEiTBgXQ=",
         "owner": "jessfraz",
         "repo": "ha-maintenance",
-        "rev": "81989531276f340c8d7ce6ba1d566d129c637be7",
+        "rev": "3842e6299b578f2a20e63eec133cc951567524e5",
         "type": "github"
       },
       "original": {
