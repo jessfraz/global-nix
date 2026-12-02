@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,8 @@ class HostRebuildTests(unittest.TestCase):
             "PATH": temp.name,
             "OP_SERVICE_ACCOUNT_TOKEN": "unrelated-bootstrap",
         }
+        self.env["FIXTURE_SSH"] = shutil.which("ssh") or "/usr/bin/ssh"
+        (self.root / "ssh-config").write_text("Host *\n    RequestTTY force\n")
         config = self.root / ".config/with-credentials"
         config.mkdir(parents=True)
         private = self.root / "private"
@@ -65,12 +68,19 @@ sys.stdout.write('fixture-password' + ('\\nextra' if os.getenv('INVALID') else '
         self.fixture(
             "tailscale",
             """
-import shlex
+import shlex, subprocess
 assert sys.argv[1:3] == ['ssh', 'jessfraz@system76.example.ts.net']
-assert len(sys.argv) == 4
+options = sys.argv[3:-1]
+if "-F" not in options:
+    options = ["-F", str(root / "ssh-config"), *options]
+effective = subprocess.check_output(
+    [os.environ["FIXTURE_SSH"], "-G", *options, "jessfraz@system76.example.ts.net"],
+    stderr=subprocess.DEVNULL, text=True,
+).splitlines()
+assert "requesttty false" in effective and "batchmode yes" in effective
 assert not any(k.startswith('OP_') for k in os.environ)
 assert 'fixture-password' not in str(sys.argv) + str(os.environ)
-command = shlex.split(sys.argv[3])
+command = shlex.split(sys.argv[-1])
 assert command[0] == '/run/wrappers/bin/sudo'
 index = command.index('--')
 assert '-S' in command[1:index]

@@ -1377,10 +1377,17 @@ def rebuild_host(host: str, config: Path) -> int:
             raise CredentialError(
                 "System76 login requires its enrolled Tailscale SSH URL"
             )
+        # RequestTTY force echoes even piped stdin. Keep this credential
+        # transport independent of the user's interactive SSH configuration.
         command = [
             "tailscale",
             "ssh",
             destination[1].decode("ascii"),
+            "-F",
+            "/dev/null",
+            "-T",
+            "-o",
+            "BatchMode=yes",
             shlex.join(command),
         ]
 
