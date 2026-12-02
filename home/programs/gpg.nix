@@ -1,5 +1,7 @@
 {
   config,
+  hostname,
+  lib,
   pkgs,
   ...
 }: let
@@ -7,7 +9,31 @@
     if pkgs.stdenv.hostPlatform.isLinux
     then pkgs.pinentry-tty
     else pkgs.pinentry_mac;
+  macMini = hostname == "macmini";
+  gitSsh = pkgs.writeShellApplication {
+    name = "ssh";
+    runtimeInputs = [pkgs.gnupg];
+    text = ''
+      if agent_socket="$(gpgconf --list-dirs agent-ssh-socket)" &&
+        [[ -z "''${SSH_AUTH_SOCK:-}" || "$SSH_AUTH_SOCK" == "$agent_socket" ]]; then
+        export SSH_AUTH_SOCK="$agent_socket"
+        # Unlock only the Mac mini's existing software SSH key when its cache is cold.
+        keygrip=1768DC64852935BC09D6C53D51BE019C3496FC65
+        if key_info="$(gpg-connect-agent "KEYINFO $keygrip" /bye)" &&
+          [[ "$key_info" == "S KEYINFO $keygrip D - - - P "* ]]; then
+          reference=op://6f2yinpr4l6tp3qctbinvb3cky/il5v3cln7l3oxusfcylos3kssq/GPG/passphrase
+          if ! "${config.home.profileDirectory}/bin/with-credentials" op.personal -- op read "$reference" --no-newline |
+            "${pkgs.gnupg}/libexec/gpg-preset-passphrase" --preset "$keygrip"; then
+            printf '%s\n' 'Could not unlock the Mac mini SSH key from 1Password.' >&2
+          fi
+        fi
+      fi
+      exec ${pkgs.openssh}/bin/ssh "$@"
+    '';
+  };
 in {
+  programs.git.settings.core.sshCommand = lib.mkIf macMini "${gitSsh}/bin/ssh";
+
   programs.gpg = {
     enable = true;
 
@@ -55,6 +81,7 @@ in {
   services.gpg-agent = {
     enable = true;
     enableSshSupport = true;
+    extraConfig = lib.mkIf macMini "allow-preset-passphrase";
     pinentry = {
       package = pinentryPkg;
     };
