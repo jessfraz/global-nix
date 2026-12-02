@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796231935,
-        "narHash": "sha256-6EHyTyVD3qGqScARep+9kLWaAL6YA12+ppNubwCitCY=",
+        "lastModified": 1796244298,
+        "narHash": "sha256-P8cK/p7NfB3gX1k324JmqHm7Pb9IVmqGl2MilTXX5Ww=",
         "owner": "jessfraz",
         "repo": "beep-boop",
-        "rev": "c503eacdf9566e292c023c09dfae27642b3b55b5",
+        "rev": "9fb2b9d1ab216ff8d99c4fbdb7a340270bf2f562",
         "type": "github"
       },
       "original": {
