@@ -463,11 +463,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796204988,
-        "narHash": "sha256-p/WwAjNSIXFPZC1Zz1v4nOvqEqx0az0Sdut/cMUb3Tw=",
+        "lastModified": 1796226057,
+        "narHash": "sha256-nAWJ9z6Q/rJGVok16OT7WW1M6kb98oTmp4TzCd8PcRg=",
         "owner": "kittycad",
         "repo": "modeling-app",
-        "rev": "bef10de1922304325d2562ad71da4b2c28ff531e",
+        "rev": "235bdd5d33c8c304fc3d1a223c87184ac88f4d53",
         "type": "github"
       },
       "original": {
