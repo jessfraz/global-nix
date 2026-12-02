@@ -26,8 +26,8 @@
   systemd.user.services.agent = {
     Unit = {
       Description = "Agent worker";
-      After = ["rex.service"];
-      Wants = ["rex.service"];
+      After = ["rex.service" "codex-daemon.service"];
+      Wants = ["rex.service" "codex-daemon.service"];
     };
     Service = {
       ExecStart = "${inputs.beep-boop.packages.${pkgs.stdenv.hostPlatform.system}.beep-boop}/bin/beep-boop --config ${config.xdg.configHome}/agent/config.toml maintain";

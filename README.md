@@ -36,8 +36,8 @@ policy permission for SSH.
 
 Linux installs Ghostty and runs Rex and the agent worker as systemd user services,
 with account-wide lingering so user services start at boot and survive logout.
-The worker starts after Rex and uses the private
-`~/.config/agent/config.toml`; initialize it once with
+The worker starts after Rex and the shared Codex daemon. Initialize its private
+`~/.config/agent/config.toml` once with
 `beep-boop init --coordinator …`
 before starting the worker. Connection details and credentials stay outside Nix.
 Check the worker with `systemctl --user status agent`.
@@ -49,6 +49,10 @@ On macOS, the `rex` launcher requires Rex.app or Rex Beta.app in `/Applications`
 or `~/Applications`.
 The macOS Agent service uses the system and Home Manager package environments
 so provider backends resolve to the same pinned tools as interactive shells.
+Home Manager starts the shared Codex daemon at login. After the first switch,
+relaunch the desktop app when its current work finishes so it uses the same
+private socket as Beep Boop. Phone access uses the host account’s Codex Remote
+Control setting.
 
 System76 also provides wired pre-boot disk unlocking through OpenSSH in the
 systemd initrd. It uses DHCP on Ethernet and port 2222, with the configured
