@@ -7,6 +7,7 @@ import json
 import math
 import netrc
 import os
+import pwd
 import re
 import shlex
 import shutil
@@ -1291,7 +1292,115 @@ def shell_exports(profile: str, spec: Profile) -> str:
     return "\n".join(assignments)
 
 
-def run_child(command: list[str], env: dict[str, str]) -> int:
+def rebuild_host(host: str, config: Path) -> int:
+    if host == "macmini":
+        if (
+            sys.platform != "darwin"
+            or socket.gethostname().split(".")[0].lower() != "macmini"
+            or pwd.getpwuid(os.geteuid()).pw_name != "minitron"
+        ):
+            raise CredentialError("Run the Mac Mini update as minitron on macmini")
+        item = "il5v3cln7l3oxusfcylos3kssq"
+        sudo = "/usr/bin/sudo"
+        rebuild = "/run/current-system/sw/bin/darwin-rebuild"
+    elif host == "system76":
+        item = "o7b55tgvvauh2u2yhqkv2d7hva"
+        sudo = "/run/wrappers/bin/sudo"
+        rebuild = "/run/current-system/sw/bin/nixos-rebuild"
+    else:
+        raise CredentialError("Unknown host update target")
+
+    env = child_environment()
+    query = provider_command(
+        "github.personal",
+        "github",
+        [
+            "gh",
+            "api",
+            "repos/jessfraz/global-nix/git/ref/heads/main",
+            "--jq",
+            ".object.sha",
+        ],
+        False,
+        False,
+        config,
+    )
+    try:
+        result = subprocess.run(
+            query,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise CredentialError("Timed out resolving global-nix main") from error
+    revision = native_result(result.stdout, result.returncode, False, False)
+    sha = revision.stdout.strip()
+    if revision.exit_code or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise CredentialError("Could not resolve global-nix main to a commit")
+    flake = f"github:jessfraz/global-nix/{sha}#{host}"
+
+    # A passwordless sudo can leave all input unread. Close that stream at the
+    # privileged boundary before the rebuild or any activation hook can read it.
+    command = [
+        sudo,
+        "-k",
+        "-S",
+        "-p",
+        "",
+        "--",
+        "/bin/sh",
+        "-c",
+        'exec "$@" </dev/null',
+        "host-rebuild",
+        rebuild,
+        "switch",
+        "--flake",
+        flake,
+    ]
+    token = AuthProfile.load("personal").token()
+    reference = f"op://6f2yinpr4l6tp3qctbinvb3cky/{item}"
+    if host == "system76":
+        # A short MagicDNS name could identify a different machine after a
+        # tailnet switch. The enrolled login owns the full destination name.
+        site = onepassword_request(
+            token, ["op", "read", "--no-newline", f"{reference}/website"]
+        )
+        destination = re.fullmatch(
+            rb"ssh://(jessfraz@system76\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.ts\.net)(?::22)?/?",
+            site.stdout,
+        )
+        if site.returncode or not destination:
+            raise CredentialError(
+                "System76 login requires its enrolled Tailscale SSH URL"
+            )
+        command = [
+            "tailscale",
+            "ssh",
+            destination[1].decode("ascii"),
+            shlex.join(command),
+        ]
+
+    response = onepassword_request(
+        token, ["op", "read", "--no-newline", f"{reference}/password"]
+    )
+    password = response.stdout
+    if (
+        response.returncode
+        or not password
+        or any(c in password for c in (b"\0", b"\n", b"\r"))
+    ):
+        raise CredentialError("Machine login password is unavailable or invalid")
+    print(f"Activating {flake}", flush=True)
+    return run_child(command, env, password + b"\n")
+
+
+def run_child(
+    command: list[str], env: dict[str, str], data: bytes | None = None
+) -> int:
     def terminated(signum: int, _frame: object) -> None:
         raise SystemExit(128 + signum)
 
@@ -1299,8 +1408,15 @@ def run_child(command: list[str], env: dict[str, str]) -> int:
     # and deleting temporary credentials owned by the child's session.
     previous = signal.signal(signal.SIGTERM, terminated)
     try:
-        with subprocess.Popen(command, env=env, start_new_session=True) as child:
+        with subprocess.Popen(
+            command,
+            env=env,
+            start_new_session=True,
+            stdin=subprocess.PIPE if data is not None else None,
+        ) as child:
             try:
+                if data is not None:
+                    child.communicate(input=data)
                 return child.wait()
             except BaseException as error:
                 try:
@@ -1359,11 +1475,31 @@ def main() -> int:
         choices=("ups", "fedex", "usps"),
         help="Store a dedicated carrier API item from stdin JSON; requires --apply and an op profile",
     )
+    parser.add_argument(
+        "--rebuild-host",
+        choices=("macmini", "system76"),
+        help="Activate the current global-nix main commit on the selected host",
+    )
     parser.add_argument("profile", nargs="?")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
         config = switchboard_config()
+        if args.rebuild_host:
+            if any(
+                (
+                    args.doctor,
+                    args.shell,
+                    args.accounts,
+                    args.draft,
+                    args.apply,
+                    args.store_carrier_api,
+                    args.profile,
+                    args.command,
+                )
+            ):
+                raise CredentialError("--rebuild-host accepts only the host name")
+            return rebuild_host(args.rebuild_host, config)
         if args.store_carrier_api:
             if (
                 not args.apply

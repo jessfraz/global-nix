@@ -218,6 +218,38 @@ output and any response containing its bootstrap token are withheld. Never
 print returned credentials in routine output or save them in Git. This route
 does not depend on website profiles or Switchboard namespace discovery.
 
+For an authorized host update, select the machine by name:
+
+```sh
+with-credentials --rebuild-host macmini
+with-credentials --rebuild-host system76
+```
+
+Run the Mac Mini command locally as `minitron` through its existing Rex
+connection. Run the System76 command on a personal credential host with
+Tailscale SSH access to the fully qualified System76 address in its machine
+login. The SSH client verifies the node’s advertised host key.
+Each command resolves this repository’s `main` through `github.personal`,
+prints its exact commit, and activates that revision with the host’s native
+rebuild tool. Only the standard login password is supplied to `sudo` on the
+target. The 1Password service account stays on the initiating host. After an
+interrupted switch, compare the active system path on the target with the
+build for the printed commit. A match confirms activation even if the SSH
+client lost the final exit status.
+
+In the Mini’s Rex session set
+`output=darwinConfigurations.macmini.system.outPath`. In the System76
+Tailscale SSH session use
+`output=nixosConfigurations.system76.config.system.build.toplevel.outPath`.
+Then compare the selected output with the active system on that host:
+
+```sh
+revision='REPLACE_WITH_PRINTED_COMMIT'
+expected=$(nix eval --raw "github:jessfraz/global-nix/${revision}#${output}") &&
+  test "$(readlink -f /run/current-system)" = "$expected" &&
+  echo "Active system matches $revision"
+```
+
 Carrier API credentials have a separate write command:
 `with-credentials --apply --store-carrier-api ups op.personal`.
 Pipe JSON with `client_id`, `client_secret` and optional `account_number`;

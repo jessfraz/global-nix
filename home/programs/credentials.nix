@@ -18,7 +18,7 @@
   easypostLive = agent "pfzeivkdscfyrilpbpurbstepe" "apikey" ["EASYPOST_API_KEY"];
   easypostTest = agent "pfzeivkdscfyrilpbpurbstepe" "testkey" ["EASYPOST_TEST_API_KEY"];
   launcher = pkgs.writeShellScriptBin "with-credentials" ''
-    export PATH=${lib.makeBinPath [pkgs.python3 pkgs.gnupg pkgs.git pkgs.openssh pkgs._1password-cli inputs.switchboard.packages.${pkgs.stdenv.hostPlatform.system}.switchboard]}:$PATH
+    export PATH=${lib.makeBinPath [pkgs.python3 pkgs.gnupg pkgs.git pkgs.openssh pkgs.tailscale pkgs._1password-cli inputs.switchboard.packages.${pkgs.stdenv.hostPlatform.system}.switchboard]}:$PATH
     exec ${pkgs.python3}/bin/python3 ${../../scripts/with-credentials.py} "$@"
   '';
   aliases = {
