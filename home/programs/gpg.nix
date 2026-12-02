@@ -13,7 +13,11 @@
   gitSsh = pkgs.writeShellApplication {
     name = "ssh";
     # This host-specific wrapper is not a public cache package.
-    derivationArgs.preferLocalBuild = true;
+    derivationArgs = {
+      name = "hm_macmini-git-ssh";
+      preferLocalBuild = true;
+      allowSubstitutes = false;
+    };
     runtimeInputs = [pkgs.gnupg];
     text = ''
       if agent_socket="$(gpgconf --list-dirs agent-ssh-socket)" &&
