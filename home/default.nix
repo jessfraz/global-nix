@@ -70,6 +70,9 @@ in {
         Match host * exec "gpg-connect-agent updatestartuptty /bye"
       '';
       settings = {
+        "github.com" = {
+          KexAlgorithms = "mlkem768x25519-sha256";
+        };
         "*" = {
           AddKeysToAgent = "yes";
         };
