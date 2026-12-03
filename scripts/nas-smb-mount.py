@@ -5,6 +5,7 @@ import argparse
 import ctypes
 import fcntl
 import hashlib
+import json
 import os
 import plistlib
 import signal
@@ -35,6 +36,26 @@ def mounted_source(path: Path) -> str | None:
         if separator:
             return source
     return None
+
+
+def require_encrypted_session(path: Path) -> None:
+    result = subprocess.run(
+        ["/usr/bin/smbutil", "statshares", "-m", str(path), "-f", "json"],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
+    shares = json.loads(result.stdout)
+    if len(shares) != 1 or shares[0].get("SMB_CURR_ENCRYPT_ALGORITHM") not in {
+        "AES-128-CCM",
+        "AES-128-GCM",
+        "AES-256-CCM",
+        "AES-256-GCM",
+    }:
+        raise MountError(
+            "NAS SMB encryption not confirmed; leaving mount unchanged. "
+            "Remount when it is idle."
+        )
 
 
 def native_mount(url: str, username: str, password: str, path: Path) -> None:
@@ -86,8 +107,22 @@ def native_mount(url: str, username: str, password: str, path: Path) -> None:
                 mountpoint,
                 property_list(username),
                 property_list(password),
-                property_list({"UIOption": "NoUI", "ForceNewSession": True}),
-                property_list({"MountAtMountDir": True, "SoftMount": True}),
+                # Apple's mount_smbfs "sessionencrypt" sets both the session
+                # and mount options. Keep this requirement off other mounts.
+                property_list(
+                    {
+                        "UIOption": "NoUI",
+                        "ForceNewSession": True,
+                        "SMBSessionEncryption": True,
+                    }
+                ),
+                property_list(
+                    {
+                        "MountAtMountDir": True,
+                        "SoftMount": True,
+                        "SMBSessionEncryption": True,
+                    }
+                ),
                 ctypes.byref(points),
             )
         finally:
@@ -124,7 +159,10 @@ def authenticated_mount(path: Path, identity: Path) -> None:
         or unquote(actual.path.rstrip("/")) != unquote(parsed.path.rstrip("/"))
     ):
         raise MountError("Expected SMB share was not mounted at the configured path")
+    # Keep the ownership receipt even if the first diagnostic is unavailable,
+    # so the next run can verify the same session without remounting it.
     identity.write_text(hashlib.sha256(source.encode()).hexdigest())
+    require_encrypted_session(path)
     print("NAS SMB share mounted")
 
 
@@ -192,6 +230,9 @@ def main() -> int:
                 identity.is_file()
                 and identity.read_text() == hashlib.sha256(source.encode()).hexdigest()
             ):
+                # This share may predate the encryption policy. Never unmount it
+                # from under an active transfer just to apply the new settings.
+                require_encrypted_session(path)
                 return 0
             raise MountError(
                 "Mount point already in use; existing mount left unchanged"
