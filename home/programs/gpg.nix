@@ -14,6 +14,11 @@
   miniSigningKey = "8B326AEF32845C657EE96CC6DD6B3B46E05AE39D!";
   gitGpg = pkgs.writeShellApplication {
     name = "git-gpg";
+    derivationArgs = {
+      name = "hm_macmini-git-gpg";
+      preferLocalBuild = true;
+      allowSubstitutes = false;
+    };
     text = ''
       # Git passes its exact signing key as an argument. Verification and other
       # keys use ordinary GnuPG without accessing the mini's credential.
