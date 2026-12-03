@@ -63,9 +63,6 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          bot_id="$(gh api "users/${UPDATE_BOT}" --jq '.id')"
-          git config user.name "${UPDATE_BOT}"
-          git config user.email "${bot_id}+${UPDATE_BOT}@users.noreply.github.com"
           git switch -c "${UPDATE_BRANCH}"
           git add --all
 
@@ -76,15 +73,16 @@ jobs:
             exit 0
           fi
 
-          git commit -m "${UPDATE_TITLE}"
+          gh auth setup-git
+          python3 scripts/github-signed-commit.py "${UPDATE_TITLE}" "${UPDATE_BOT}"
           echo "has_changes=true" >> "${GITHUB_OUTPUT}"
 
       - name: Push update branch
+        shell: bash
         if: steps.commit.outputs.has_changes == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          gh auth setup-git
           remote_sha="$(git ls-remote origin "refs/heads/${UPDATE_BRANCH}" | cut -f1)"
           if [[ -n "${remote_sha}" ]]; then
             # The lease guards concurrent pushes; also preserve pending human repairs.
@@ -99,12 +97,10 @@ jobs:
                 fi
               done <<< "${commit_authors}"
             fi
-            git push \
-              --force-with-lease="refs/heads/${UPDATE_BRANCH}:${remote_sha}" \
-              origin "HEAD:refs/heads/${UPDATE_BRANCH}"
-          else
-            git push origin "HEAD:refs/heads/${UPDATE_BRANCH}"
           fi
+          git push \
+            --force-with-lease="refs/heads/${UPDATE_BRANCH}:${remote_sha}" \
+            origin "HEAD:refs/heads/${UPDATE_BRANCH}"
 
       - name: Open or refresh update pull request
         if: steps.commit.outputs.has_changes == 'true'
