@@ -52,7 +52,9 @@ so provider backends resolve to the same pinned tools as interactive shells.
 Home Manager starts the shared Codex daemon at login. After the first switch,
 relaunch the desktop app when its current work finishes so it uses the same
 private socket as Beep Boop. Phone access uses the host account’s Codex Remote
-Control setting.
+Control setting. If the old desktop process still owns that connection while the
+daemon owns the chat, Remote Control can return HTTP 409 and iOS can report that
+another session is using the chat.
 
 System76 also provides wired pre-boot disk unlocking through OpenSSH in the
 systemd initrd. It uses DHCP on Ethernet and port 2222, with the configured
