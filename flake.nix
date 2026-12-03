@@ -26,7 +26,7 @@
 
     rex = {
       # Pin the public release artifact so builds need no alpha package token.
-      url = "https://wthziax2yejsqc4k.public.blob.vercel-storage.com/public/pkgs/rex/nix/preview/0.1.0-preview.8.tar.gz";
+      url = "https://dl.superlogical.com/public/pkgs/rex/nix/preview/1.0.0-preview.2.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

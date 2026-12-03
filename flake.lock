@@ -597,14 +597,14 @@
         ]
       },
       "locked": {
-        "lastModified": 1793041098,
-        "narHash": "sha256-dd6GRxsuxMcYbRYP/LtjMm8/NQ+rkEU03b3OA1G0ZJ8=",
+        "lastModified": 1796272231,
+        "narHash": "sha256-01VKEtXs3VNi4szYFp/1DvDb48JZnLiK8AQFykMY9LI=",
         "type": "tarball",
-        "url": "https://wthziax2yejsqc4k.public.blob.vercel-storage.com/public/pkgs/rex/nix/preview/0.1.0-preview.8.tar.gz"
+        "url": "https://dl.superlogical.com/public/pkgs/rex/nix/preview/1.0.0-preview.2.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://wthziax2yejsqc4k.public.blob.vercel-storage.com/public/pkgs/rex/nix/preview/0.1.0-preview.8.tar.gz"
+        "url": "https://dl.superlogical.com/public/pkgs/rex/nix/preview/1.0.0-preview.2.tar.gz"
       }
     },
     "root": {
