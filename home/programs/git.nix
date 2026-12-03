@@ -42,12 +42,13 @@ in {
     enable = true;
 
     signing = {
-      key = gitGpgKey;
-      # Explicit -S signing remains available; this only selects the host default.
-      signByDefault = lib.mkDefault (hostname != "macmini");
+      key = lib.mkDefault gitGpgKey;
+      signByDefault = lib.mkDefault true;
     };
 
     settings = {
+      # The mini signs commits, but does not change its existing tag policy.
+      tag.gpgSign = lib.mkIf (hostname == "macmini") false;
       user = {
         name = gitName;
         email = gitEmail;

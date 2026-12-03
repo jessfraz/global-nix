@@ -10,6 +10,22 @@
     then pkgs.pinentry-tty
     else pkgs.pinentry_mac;
   macMini = hostname == "macmini";
+  miniPassphrase = "op://6f2yinpr4l6tp3qctbinvb3cky/il5v3cln7l3oxusfcylos3kssq/GPG/passphrase";
+  miniSigningKey = "8B326AEF32845C657EE96CC6DD6B3B46E05AE39D!";
+  gitGpg = pkgs.writeShellApplication {
+    name = "git-gpg";
+    text = ''
+      # Git passes its exact signing key as an argument. Verification and other
+      # keys use ordinary GnuPG without accessing the mini's credential.
+      for arg in "$@"; do
+        if [[ "$arg" == "${miniSigningKey}" ]]; then
+          exec ${pkgs.gnupg}/bin/gpg --batch --pinentry-mode loopback --passphrase-fd 3 "$@" \
+            3< <("${config.home.profileDirectory}/bin/with-credentials" op.personal -- op read "${miniPassphrase}" --no-newline)
+        fi
+      done
+      exec ${pkgs.gnupg}/bin/gpg "$@"
+    '';
+  };
   gitSsh = pkgs.writeShellApplication {
     name = "ssh";
     # This host-specific wrapper is not a public cache package.
@@ -27,7 +43,7 @@
         keygrip=1768DC64852935BC09D6C53D51BE019C3496FC65
         if key_info="$(gpg-connect-agent "KEYINFO $keygrip" /bye)" &&
           [[ "$key_info" == "S KEYINFO $keygrip D - - - P "* ]]; then
-          reference=op://6f2yinpr4l6tp3qctbinvb3cky/il5v3cln7l3oxusfcylos3kssq/GPG/passphrase
+          reference=${miniPassphrase}
           if ! "${config.home.profileDirectory}/bin/with-credentials" op.personal -- op read "$reference" --no-newline |
             "${pkgs.gnupg}/libexec/gpg-preset-passphrase" --preset "$keygrip"; then
             printf '%s\n' 'Could not unlock the Mac mini SSH key from 1Password.' >&2
@@ -38,7 +54,14 @@
     '';
   };
 in {
-  programs.git.settings.core.sshCommand = lib.mkIf macMini "${gitSsh}/bin/ssh";
+  programs.git = lib.mkIf macMini {
+    signing = {
+      key = miniSigningKey;
+      format = "openpgp";
+      signer = "${gitGpg}/bin/git-gpg";
+    };
+    settings.core.sshCommand = "${gitSsh}/bin/ssh";
+  };
 
   programs.gpg = {
     enable = true;
