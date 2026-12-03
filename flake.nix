@@ -194,6 +194,45 @@
     tplResolverFile = "resolver/tpl"; # serves *.tpl
 
     overlay = final: prev: {
+      _1password-cli =
+        if prev.lib.versionAtLeast prev._1password-cli.version "2.43.0" || !(builtins.elem prev.stdenv.hostPlatform.system supportedSystems)
+        then prev._1password-cli
+        else
+          prev._1password-cli.overrideAttrs (attrs: _: let
+            dist = "https://cache.agilebits.com/dist/1P/op2/pkg/v${attrs.version}";
+          in {
+            version = "2.43.0";
+            src =
+              if prev.stdenv.hostPlatform.isDarwin
+              then
+                prev.fetchurl {
+                  url = "${dist}/op_apple_universal_v${attrs.version}.pkg";
+                  hash = "sha256-kXLAKVtulA6cmXMtheNGD8nOtCDzHLO+d6osMzVty04=";
+                }
+              else
+                prev.fetchzip {
+                  url = "${dist}/op_linux_amd64_v${attrs.version}.zip";
+                  hash = "sha256-FZMuZKEAhcE/3bY1xhvi8isl/FtRvccihJek9XdjbYs=";
+                  stripRoot = false;
+                };
+          });
+      # Backport nixpkgs#596873 until the locked package has hybrid WireGuard.
+      tailscale =
+        if prev.lib.versionAtLeast prev.tailscale.version "1.106.3"
+        then prev.tailscale
+        else
+          prev.tailscale.overrideAttrs (attrs: _: {
+            version = "1.106.3";
+            src = prev.fetchFromGitHub {
+              owner = "tailscale";
+              repo = "tailscale";
+              tag = "v${attrs.version}";
+              hash = "sha256-xdNOzdp+ZI4y2zL4nYnvccFxq/cchQ+S3AG3Qwyf2/w=";
+            };
+            # Both patches in the locked derivation are included in this release.
+            patches = [];
+            vendorHash = "sha256-OtxkMh/cpH2wN0+yThIRCVgtTwzK7rCqDl0LDgrVEYg=";
+          });
       # Keep the cache/ACL regression enabled without requiring host loopback aliases.
       coredns = prev.coredns.overrideAttrs (old: {
         patches =
