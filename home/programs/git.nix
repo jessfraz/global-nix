@@ -42,7 +42,11 @@ in {
     enable = true;
 
     signing = {
-      key = lib.mkDefault gitGpgKey;
+      key = lib.mkDefault (
+        if hostname == "system76"
+        then "E213D9D3ED6AEC3E1EC600AA5A49B9B05206E1B8!"
+        else gitGpgKey
+      );
       signByDefault = lib.mkDefault true;
     };
 
