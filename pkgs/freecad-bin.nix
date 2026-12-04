@@ -18,6 +18,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   nativeBuildInputs = [undmg makeWrapper];
   sourceRoot = ".";
+  # This is a prebuilt bundle. The default phases rewrite bundled files.
+  phases = ["unpackPhase" "installPhase"];
 
   installPhase = ''
     runHook preInstall
@@ -44,7 +46,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     done
 
     # Finder and Dock launches need the same converter and runtime environment.
-    # Keep the signed upstream payload intact behind a small launcher bundle.
+    # Keep the upstream binaries and their relative library paths in the bundle.
     app="$out/Applications/FreeCAD.app/Contents"
     mkdir -p "$app/MacOS"
     cp "$bundle/Contents/Info.plist" "$app/Info.plist"
@@ -53,9 +55,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     runHook postInstall
   '';
-
-  # Preserve the signed upstream bundle and its relative library paths.
-  dontFixup = true;
 
   meta = {
     description = "Parametric 3D CAD modeler with BIM and technical drawing tools";
