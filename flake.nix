@@ -483,6 +483,7 @@
         ]
         ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
           (pkgs.callPackage ./pkgs/auto-dnd.nix {})
+          pkgs.chrony
           pkgs.coredns
           pkgs.mas
           pkgs.socat
