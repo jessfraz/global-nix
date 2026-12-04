@@ -132,6 +132,16 @@ class UpdatePinsTests(unittest.TestCase):
             destination = self.root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO_ROOT / relative, destination)
+        # Exercise the transition even after the repository adopts CalVer.
+        freecad = self.root / "pkgs/freecad-bin.nix"
+        freecad.write_text(
+            re.sub(
+                r'version = "[^"]+";',
+                'version = "1.1.4";',
+                freecad.read_text(),
+                count=1,
+            )
+        )
         # Existing user edits must survive every failed update byte for byte.
         for relative in PIN_FILES:
             path = self.root / relative
