@@ -1,5 +1,31 @@
-{...}: {
+{lib, ...}: {
   services.agent.role = "coordinator";
+
+  nixpkgs.overlays = lib.mkAfter [
+    (final: prev: let
+      unwrapped = prev._1password-cli;
+      wrapper = final.writeScript "op" ''
+        #!${final.python3}/bin/python3
+        import os
+        import sys
+
+        # Service-account calls can block on macOS privacy prompts for the desktop app.
+        if os.environ.get("OP_SERVICE_ACCOUNT_TOKEN"):
+            os.environ["OP_LOAD_DESKTOP_APP_SETTINGS"] = "false"
+
+        op = "${unwrapped}/bin/op"
+        os.execv(op, [op, *sys.argv[1:]])
+      '';
+    in {
+      _1password-cli = final.symlinkJoin {
+        inherit (unwrapped) name version meta;
+        paths = [unwrapped];
+        postBuild = ''
+          ln -sf ${wrapper} "$out/bin/op"
+        '';
+      };
+    })
+  ];
 
   imports = [
     ./tailscale-home-server.nix
