@@ -8,11 +8,12 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "freecad-bin";
-  version = "1.1.4";
+  version = "26.3";
+  releaseAsset = "FreeCAD_26.3-macOS11-arm64.dmg";
 
   src = fetchurl {
-    url = "https://github.com/FreeCAD/FreeCAD/releases/download/${finalAttrs.version}/FreeCAD_${finalAttrs.version}-macOS-arm64-py311.dmg";
-    hash = "sha256-BxNDtKu3BJK3XJc/Qerx0lKPm5x+oBjSKk9GrhTSesA=";
+    url = "https://github.com/FreeCAD/FreeCAD/releases/download/${finalAttrs.version}/${finalAttrs.releaseAsset}";
+    hash = "sha256-OylrRDUoE1B0N4vm/qXtfGnVB+m7bzYF7urmFjtVDOg=";
   };
 
   nativeBuildInputs = [undmg makeWrapper];

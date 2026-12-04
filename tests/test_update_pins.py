@@ -46,10 +46,18 @@ if tool in ("gh", "switchboard"):
     tags = {
         "openai/codex": os.environ.get("CODEX_TAG", "rust-v99.1.0"),
         "KiCad/kicad-source-mirror": "99.1.0",
-        "FreeCAD/FreeCAD": "99.1.0",
+        "FreeCAD/FreeCAD": os.environ.get("FREECAD_TAG", "99.1.0"),
         "OrcaSlicer/OrcaSlicer": "v99.1.0",
     }
-    release = {"tag_name": tags[repository]}
+    tag = tags[repository]
+    release = {"tag_name": tag}
+    if repository == "FreeCAD/FreeCAD":
+        release["assets"] = [
+            {"name": name.replace("{tag}", tag)}
+            for name in json.loads(os.environ.get(
+                "FREECAD_ASSETS", '["FreeCAD_{tag}-macOS-arm64-py311.dmg"]'
+            ))
+        ]
     print(json.dumps({"fields": {"response": release}} if tool == "switchboard" else release))
 elif tool == "git":
     print("0" * 40 + "\trefs/tags/v99.1.0")
@@ -226,6 +234,54 @@ class UpdatePinsTests(unittest.TestCase):
         self.assertIn(
             "github:openai/codex/rust-v99.1.0", self.lock()["pins"]["flake.nix"]
         )
+
+    def test_freecad_refreshes_calendar_release_and_matching_arm64_asset(self) -> None:
+        result = self.run_update(
+            "freecad",
+            FREECAD_TAG="26.3",
+            FREECAD_ASSETS=json.dumps(
+                [
+                    "FreeCAD_26.3-macOS15-arm64.dmg",
+                    "FreeCAD_26.3-macOS10-x86_64.dmg",
+                    "FreeCAD_26.3-macOS11-arm64.dmg",
+                ]
+            ),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("freecad -> 26.3", result.stdout)
+        asset = "FreeCAD_26.3-macOS11-arm64.dmg"
+        url = f"https://github.com/FreeCAD/FreeCAD/releases/download/26.3/{asset}"
+        package = (self.root / "pkgs/freecad-bin.nix").read_text()
+        self.assertIn('version = "26.3";', package)
+        self.assertIn(f'releaseAsset = "{asset}";', package)
+        digest = base64.b64encode(hashlib.sha256(url.encode()).digest()).decode()
+        self.assertIn(f'hash = "sha256-{digest}";', package)
+        self.assertEqual(
+            (self.root / "flake.lock").read_bytes(), self.original["flake.lock"]
+        )
+
+    def test_freecad_rejects_a_release_without_an_arm64_disk_image(self) -> None:
+        result = self.run_update(
+            "freecad",
+            FREECAD_TAG="26.3",
+            FREECAD_ASSETS='["FreeCAD_26.3-macOS10-x86_64.dmg"]',
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("No FreeCAD macOS ARM64 disk image for 26.3", result.stderr)
+        self.assert_restored()
+
+    def test_freecad_does_not_replace_a_newer_pin(self) -> None:
+        package = self.root / "pkgs/freecad-bin.nix"
+        package.write_text(
+            re.sub(
+                r'version = "[^"]+";', 'version = "26.4";', package.read_text(), count=1
+            )
+        )
+        original = package.read_bytes()
+        result = self.run_update("freecad", FREECAD_TAG="26.3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(package.read_bytes(), original)
+        self.assertEqual(len(self.commands()), 1)
 
     def test_ramp_preserves_nested_dependency_pins(self) -> None:
         path = self.root / "pkgs/ramp-cli.nix"
