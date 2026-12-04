@@ -1,5 +1,28 @@
-{lib, ...}: {
+{
+  lib,
+  pkgs,
+  ...
+}: let
+  timeConfig = "/nix/var/nix/profiles/ntp-settings";
+in {
   services.agent.role = "coordinator";
+
+  # Keep the listening address and permitted clients in a private Nix profile.
+  # macOS timed continues to own the system clock.
+  launchd.daemons.chronyd.serviceConfig = {
+    ProgramArguments = [
+      "${pkgs.chrony}/bin/chronyd"
+      "-n"
+      "-4"
+      "-x"
+      "-u"
+      "nobody"
+      "-f"
+      timeConfig
+    ];
+    KeepAlive.PathState."${timeConfig}" = true;
+    ThrottleInterval = 30;
+  };
 
   nixpkgs.overlays = lib.mkAfter [
     (final: prev: let
