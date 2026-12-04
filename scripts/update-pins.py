@@ -60,7 +60,7 @@ def get_tags(repo_url: str) -> list[str]:
     return tags
 
 
-def get_latest_github_release(repository: str) -> str:
+def get_github_release(repository: str) -> tuple[str, dict]:
     command = ["api", f"repos/{repository}/releases/latest"]
     use_switchboard = not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
     if use_switchboard:
@@ -97,7 +97,11 @@ def get_latest_github_release(repository: str) -> str:
     tag_name = payload.get("tag_name")
     if not isinstance(tag_name, str) or not tag_name:
         raise UpdateError(f"GitHub returned no latest release tag for {repository}.")
-    return tag_name
+    return tag_name, payload
+
+
+def get_latest_github_release(repository: str) -> str:
+    return get_github_release(repository)[0]
 
 
 def version_key(tag: str) -> tuple[int, int, int, str]:
@@ -309,28 +313,52 @@ def update_kicad() -> None:
 
 
 def update_freecad() -> None:
-    latest_tag = get_latest_github_release("FreeCAD/FreeCAD")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", latest_tag):
+    latest_tag, release = get_github_release("FreeCAD/FreeCAD")
+    version_pattern = r"[0-9]+\.[0-9]+(?:\.[0-9]+)?"
+    if not re.fullmatch(version_pattern, latest_tag):
         raise UpdateError(f"Unexpected FreeCAD release tag: {latest_tag}")
 
     original_text = FREECAD_BIN_PATH.read_text(encoding="utf-8")
-    version_match = re.search(r'^\s*version = "([^"]+)";', original_text, re.MULTILINE)
+    version_match = re.search(
+        rf'^\s*version = "({version_pattern})";', original_text, re.MULTILINE
+    )
     if not version_match:
         raise UpdateError("Could not find FreeCAD version in pkgs/freecad-bin.nix")
-    if version_match.group(1) == latest_tag:
-        print(f"freecad already at {latest_tag}")
+    current_version = version_match.group(1)
+    if tuple(map(int, current_version.split("."))) >= tuple(
+        map(int, latest_tag.split("."))
+    ):
+        print(f"freecad already at {current_version}")
         return
 
-    src_url = (
-        f"https://github.com/FreeCAD/FreeCAD/releases/download/{latest_tag}/"
-        f"FreeCAD_{latest_tag}-macOS-arm64-py311.dmg"
+    # Use a published ARM64 image; prefer the oldest deployment target for compatibility.
+    pattern = re.compile(
+        rf"FreeCAD_{re.escape(latest_tag)}-macOS([0-9]*)-arm64(?:-py[0-9]+)?\.dmg"
     )
+    assets = release.get("assets")
+    if not isinstance(assets, list):
+        raise UpdateError(f"Invalid FreeCAD release assets for {latest_tag}")
+    candidates = []
+    for asset in assets:
+        name = asset.get("name") if isinstance(asset, dict) else None
+        if isinstance(name, str) and (match := pattern.fullmatch(name)):
+            candidates.append((int(match.group(1) or 0), name))
+    if not candidates:
+        raise UpdateError(f"No FreeCAD macOS ARM64 disk image for {latest_tag}")
+    _, asset_name = min(candidates)
+    src_url = f"https://github.com/FreeCAD/FreeCAD/releases/download/{latest_tag}/{asset_name}"
     src_hash = prefetch_sri(src_url, unpack=False)
     updated = replace_one(
         r'^(\s*version = ")[^"]+(";)',
         rf"\g<1>{latest_tag}\g<2>",
         original_text,
         "FreeCAD version",
+    )
+    updated = replace_one(
+        r'^(\s*releaseAsset = ")[^"]+(";)',
+        rf"\g<1>{asset_name}\g<2>",
+        updated,
+        "FreeCAD release asset",
     )
     updated = replace_one(
         r'^(\s*hash = ")[^"]+(";)',

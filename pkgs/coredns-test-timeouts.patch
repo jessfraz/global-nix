@@ -36,3 +36,64 @@
  		dio.flushTimeout = 30 * time.Millisecond
  		dio.errorCheckInterval = 50 * time.Millisecond
  		dio.logger = &logger
+--- a/core/dnsserver/server_quic_test.go
++++ b/core/dnsserver/server_quic_test.go
+@@ -12,6 +12,7 @@
+ 	"fmt"
+ 	"io"
+ 	"math/big"
++	"net"
+ 	"os"
+ 	"strings"
+ 	"testing"
+@@ -1323,6 +1324,18 @@
+ 		return err
+ 	}
+ 
++	// Exercise the connection limit without allocating one UDP socket per client.
++	clientSocket, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++	if err != nil {
++		t.Fatalf("ListenUDP() failed: %v", err)
++	}
++	defer clientSocket.Close()
++	client := &quic.Transport{Conn: clientSocket}
++	defer client.Close()
++	dial := func() (*quic.Conn, error) {
++		return client.Dial(ctx, pc.LocalAddr(), mustMakeQUICClientTLSConfig(), &quic.Config{})
++	}
++
+ 	connections := make([]*quic.Conn, 0, maxConnections)
+ 	defer func() {
+ 		for _, conn := range connections {
+@@ -1330,11 +1343,10 @@
+ 		}
+ 	}()
+ 
+-	addr := pc.LocalAddr().String()
+ 	for i := range maxConnections {
+-		conn, err := quic.DialAddr(ctx, addr, mustMakeQUICClientTLSConfig(), &quic.Config{})
++		conn, err := dial()
+ 		if err != nil {
+-			t.Fatalf("quic.DialAddr() for connection %d failed: %v", i+1, err)
++			t.Fatalf("dial for connection %d failed: %v", i+1, err)
+ 		}
+ 		connections = append(connections, conn)
+ 
+@@ -1345,7 +1357,7 @@
+ 		}
+ 	}
+ 
+-	overflow, err := quic.DialAddr(ctx, addr, mustMakeQUICClientTLSConfig(), &quic.Config{})
++	overflow, err := dial()
+ 	if err == nil {
+ 		err = query(overflow)
+ 	}
+@@ -1372,7 +1384,7 @@
+ 
+ 	deadline := time.Now().Add(5 * time.Second)
+ 	for {
+-		replacement, dialErr := quic.DialAddr(ctx, addr, mustMakeQUICClientTLSConfig(), &quic.Config{})
++		replacement, dialErr := dial()
+ 		if dialErr == nil {
+ 			if queryErr := query(replacement); queryErr == nil {
+ 				connections = append(connections, replacement)

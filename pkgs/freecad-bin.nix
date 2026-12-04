@@ -8,15 +8,18 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "freecad-bin";
-  version = "1.1.4";
+  version = "26.3";
+  releaseAsset = "FreeCAD_26.3-macOS11-arm64.dmg";
 
   src = fetchurl {
-    url = "https://github.com/FreeCAD/FreeCAD/releases/download/${finalAttrs.version}/FreeCAD_${finalAttrs.version}-macOS-arm64-py311.dmg";
-    hash = "sha256-BxNDtKu3BJK3XJc/Qerx0lKPm5x+oBjSKk9GrhTSesA=";
+    url = "https://github.com/FreeCAD/FreeCAD/releases/download/${finalAttrs.version}/${finalAttrs.releaseAsset}";
+    hash = "sha256-OylrRDUoE1B0N4vm/qXtfGnVB+m7bzYF7urmFjtVDOg=";
   };
 
   nativeBuildInputs = [undmg makeWrapper];
   sourceRoot = ".";
+  # This is a prebuilt bundle. The default phases rewrite bundled files.
+  phases = ["unpackPhase" "installPhase"];
 
   installPhase = ''
     runHook preInstall
@@ -43,7 +46,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     done
 
     # Finder and Dock launches need the same converter and runtime environment.
-    # Keep the signed upstream payload intact behind a small launcher bundle.
+    # Keep the upstream binaries and their relative library paths in the bundle.
     app="$out/Applications/FreeCAD.app/Contents"
     mkdir -p "$app/MacOS"
     cp "$bundle/Contents/Info.plist" "$app/Info.plist"
@@ -52,9 +55,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     runHook postInstall
   '';
-
-  # Preserve the signed upstream bundle and its relative library paths.
-  dontFixup = true;
 
   meta = {
     description = "Parametric 3D CAD modeler with BIM and technical drawing tools";

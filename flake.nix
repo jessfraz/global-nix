@@ -239,7 +239,7 @@
           (old.patches or [])
           ++ [
             ./pkgs/coredns-cache-acl-test.patch
-            # A 10ms handshake deadline flakes under Darwin's socket scheduling.
+            # Stabilize network tests on Darwin without skipping their assertions.
             ./pkgs/coredns-test-timeouts.patch
           ];
         postPatch =
