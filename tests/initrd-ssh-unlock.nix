@@ -36,7 +36,7 @@ in
         };
       };
 
-      client = {
+      client = {lib, ...}: {
         environment.systemPackages = [pkgs.openssh pkgs.netcat-openbsd];
         environment.etc = {
           sshKey = {
@@ -56,6 +56,9 @@ in
             dhcp-range = ["192.168.1.2,192.168.1.2,255.255.255.0,1h"];
           };
         };
+        # Start DHCP only for the SSH case, so the setup boot cannot hold
+        # the only lease when the encrypted VM starts.
+        systemd.services.dnsmasq.wantedBy = lib.mkForce [];
         networking.firewall.allowedUDPPorts = [67];
       };
     };
@@ -64,7 +67,6 @@ in
       encryptedBoot = nodes.machine.specialisation.boot-luks.configuration.system.build.toplevel;
     in ''
       start_all()
-      client.wait_for_unit("dnsmasq.service")
       machine.wait_for_unit("multi-user.target")
       machine.succeed("printf supersecret | cryptsetup luksFormat -q --iter-time=1 /dev/vdb -")
       machine.succeed("printf supersecret | cryptsetup luksOpen -q /dev/vdb cryptroot")
@@ -85,6 +87,7 @@ in
           machine.crash()
 
       with subtest("authenticated SSH is limited to unlocking and stops after boot"):
+          client.succeed("systemctl start dnsmasq.service")
           machine.start()
           machine.unblock()
           machine.send_monitor_command("set_link virtio-net-pci.0 on")
