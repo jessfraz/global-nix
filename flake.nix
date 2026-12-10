@@ -68,7 +68,7 @@
     };
 
     switchboard = {
-      url = "github:jessfraz/switchboard/5733c67dd3ef6a495d627a681a3f1b02ca330673";
+      url = "github:jessfraz/switchboard/da4175cc2db8cf9ce262816941341ff5ba71b0ff";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rust-overlay.follows = "rust-overlay";
     };
@@ -518,6 +518,7 @@
         zoo = zooCli;
         codex = codexCli;
         switchboard = switchboardPackages.switchboard;
+        phone = switchboardPackages.phone;
         gws = gwsCli;
         cli-completions = cliCompletions;
         disktree = disktreePackage;

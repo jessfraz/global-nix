@@ -699,17 +699,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1794516998,
-        "narHash": "sha256-NvksODnjicZDT6qwTC3SOdDsAOmDbiiIIb4Ygqq6aiA=",
+        "lastModified": 1796861226,
+        "narHash": "sha256-T502iStFttxLusGXjUEjysagJAbTFPaoaGgGL+KWAN0=",
         "owner": "jessfraz",
         "repo": "switchboard",
-        "rev": "5733c67dd3ef6a495d627a681a3f1b02ca330673",
+        "rev": "da4175cc2db8cf9ce262816941341ff5ba71b0ff",
         "type": "github"
       },
       "original": {
         "owner": "jessfraz",
         "repo": "switchboard",
-        "rev": "5733c67dd3ef6a495d627a681a3f1b02ca330673",
+        "rev": "da4175cc2db8cf9ce262816941341ff5ba71b0ff",
         "type": "github"
       }
     },
