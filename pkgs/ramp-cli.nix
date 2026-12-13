@@ -5,14 +5,14 @@
 }:
 python3Packages.buildPythonApplication rec {
   pname = "ramp-cli";
-  version = "0.2.126";
+  version = "0.2.127";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "ramp-public";
     repo = "ramp-cli";
     tag = "v${version}";
-    hash = "sha256-5f+zpa8MUuo7ft9r7/7rHs4jwhGXpFJJLkLGp6V/g+Y=";
+    hash = "sha256-LakGe4QxNKXHQ3JSME3Bu5y0Aeb1LwsdFd1HWCUBkmI=";
   };
 
   nativeBuildInputs = with python3Packages; [
