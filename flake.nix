@@ -63,7 +63,7 @@
     };
 
     codex = {
-      url = "github:openai/codex/rust-v0.175.0";
+      url = "github:openai/codex/rust-v0.177.4";
       flake = false;
     };
 

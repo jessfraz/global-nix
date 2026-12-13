@@ -6,11 +6,11 @@
   makeWrapper,
   bashInteractive,
 }: let
-  version = "1.76.0";
+  version = "1.77.0";
   tag = "V${version}";
-  srcHash = "sha256-OPfg36qdpInyiFhu73r6furdk24M0hkWIbpuZLKBJdE=";
-  binariesHashArm64 = "sha256-t6ByDXqPzCoY80VZS5Bj+j0c0P2ZpPFHHb07bMsX4sM=";
-  binariesHashAmd64 = "sha256-Na7js6PNC+v/l+KjpuFbop3qcCcIH6ZCW9MEqK2/LGg=";
+  srcHash = "sha256-aTONxbKVSYCUk75lhWvmLhEXvCnCEtbw6ExGZRb5aY4=";
+  binariesHashArm64 = "sha256-mI6rUFeRtmJS9gF5bhrcN6lNe2terzTz6BaATGE/QG0=";
+  binariesHashAmd64 = "sha256-LJlNpybTEjffVjqRrlWlmmuUOck6OyMDFnW7WCUE0PI=";
 
   archSuffix =
     if stdenvNoCC.hostPlatform.isAarch64
