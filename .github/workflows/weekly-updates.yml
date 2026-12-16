@@ -48,6 +48,10 @@ jobs:
         run: |
           nix shell nixpkgs#just --command just update-pins 2>&1 | tee "${RUNNER_TEMP}/update-output.txt"
 
+      - name: Format with the updated flake inputs
+        # A nixpkgs update can change the formatters used by Test Nix Flake.
+        run: nix shell --inputs-from . --no-update-lock-file nixpkgs#just nixpkgs#alejandra nixpkgs#ruff --command just fmt
+
       # Installation tokens expire after an hour; mint after the long refresh.
       - name: Create dependency updater token
         id: app-token

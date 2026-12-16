@@ -170,16 +170,17 @@
       dotvim
       // upstreamOutputs
       // {
-        packages = nixpkgs.lib.mapAttrs (system: packages: let
-          pkgs = nixpkgs.legacyPackages.${system};
-        in
-          packages
-          // {
-            kcl-language-server = packages.kcl-language-server.overrideAttrs (old: {
-              buildInputs = pkgs.lib.remove pkgs.openssl (old.buildInputs or []) ++ [pkgs.aws-lc];
-            });
-          })
-        upstreamOutputs.packages;
+        packages =
+          nixpkgs.lib.mapAttrs (system: packages: let
+            pkgs = nixpkgs.legacyPackages.${system};
+          in
+            packages
+            // {
+              kcl-language-server = packages.kcl-language-server.overrideAttrs (old: {
+                buildInputs = pkgs.lib.remove pkgs.openssl (old.buildInputs or []) ++ [pkgs.aws-lc];
+              });
+            })
+          upstreamOutputs.packages;
       };
 
     # Global variables
@@ -497,13 +498,14 @@
         ];
       # Hosts install man/info outputs as well as executables. Use output paths
       # as link names so multi-output packages cannot overwrite each other.
-      cacheOutputs = pkgs.lib.concatMap (package:
-        map (output: pkgs.lib.getOutput output package) (pkgs.lib.unique (
-          [(package.outputName or "out")]
-          ++ (package.meta.outputsToInstall or [])
-          ++ builtins.filter (output: builtins.hasAttr output package) ["man" "info"]
-        )))
-      cachePackages;
+      cacheOutputs =
+        pkgs.lib.concatMap (package:
+          map (output: pkgs.lib.getOutput output package) (pkgs.lib.unique (
+            [(package.outputName or "out")]
+            ++ (package.meta.outputsToInstall or [])
+            ++ builtins.filter (output: builtins.hasAttr output package) ["man" "info"]
+          )))
+        cachePackages;
     in
       {
         ha-packages = packagesCli;
