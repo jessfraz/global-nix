@@ -6,11 +6,11 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "orca-slicer-bin";
-  version = "2.5.3";
+  version = "2.5.4";
 
   src = fetchurl {
     url = "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v${finalAttrs.version}/OrcaSlicer_Mac_universal_V${finalAttrs.version}.dmg";
-    hash = "sha256-e8FimL9FL2xJfmOcfofX+RclwHWLqXgo+0goKhKa97w=";
+    hash = "sha256-9m88yYeb28gpqBOn54kMYrFjooYGsXdCqpNCZjDMfGQ=";
   };
 
   # The release DMG uses APFS; preserve the bundle's framework symlinks.

@@ -6,11 +6,11 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "kicad-bin";
-  version = "10.0.8";
+  version = "10.0.9";
 
   src = fetchurl {
     url = "https://github.com/KiCad/kicad-source-mirror/releases/download/${finalAttrs.version}/kicad-unified-universal-${finalAttrs.version}.dmg";
-    hash = "sha256-UB0+KTOjhfGDNJdGn1UyZmLffl1AQBI5gmxA1vpYPxY=";
+    hash = "sha256-HU7gomZJVZsldhYlXx77+/QJTr0/5JO7cs96WmqOx0I=";
   };
 
   nativeBuildInputs = [undmg];
