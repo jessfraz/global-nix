@@ -6,10 +6,24 @@
 in
   pkgs.testers.runNixOSTest {
     name = "initrd-ssh-unlock";
+    node.pkgsReadOnly = false;
 
     nodes = {
       machine = {lib, ...}: {
         imports = [../modules/initrd-ssh-unlock.nix];
+
+        # The old vmTools initrd omits libz, but its kernel modules use XZ.
+        # Drop this once the pin includes nixpkgs #607347 (makeInitrdNG).
+        nixpkgs.overlays = [
+          (_: prev:
+            lib.optionalAttrs (prev.vmTools ? initrdUtils) {
+              vmTools = prev.vmTools.override {
+                kmod = prev.kmod.overrideAttrs (old: {
+                  mesonFlags = old.mesonFlags ++ [(lib.mesonEnable "zlib" false)];
+                });
+              };
+            })
+        ];
 
         virtualisation = {
           emptyDiskImages = [512];
