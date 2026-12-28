@@ -122,9 +122,15 @@ converter automatically. To install them without a host rebuild, run
 those pushes are intended. See the [justfile](justfile) for all tasks.
 
 [CI](.github/workflows/nix.yml) builds Linux Home Manager and both macOS hosts.
-Only `packages.<system>.ci-cache` belongs in the public cache. Never publish host
-generations, Home Manager generations or the whole store. macOS CI checks package
-coverage and rejects host configuration in the cache.
+On `main`, CI publishes the HA and Zoo CLIs (`ci-cli-cache`) before building the
+rest of `packages.<system>.ci-cache`. Only this package closure belongs in the
+public cache. Never publish host generations, Home Manager generations or the
+whole store. macOS CI checks both uploads for host configuration.
+
+The [daily check](.github/workflows/refresh-cache.yml) probes Cachix at 09:23 UTC
+for both cache roots, the HA and Zoo CLIs, Beep Boop, GWS, Switchboard and Codex
+on both platforms. A missing output triggers the normal `main` build. A warm
+cache needs no rebuild. A network or service error fails the check instead.
 
 The [dependency updater](.github/workflows/weekly-updates.yml) runs at 17:17 UTC
 on days 1, 4, 7, etc. of each month. Updates on `automation/weekly-updates` merge
