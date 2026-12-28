@@ -58,6 +58,15 @@ jobs:
       - name: Check local and SSH disk unlocking
         run: nix build -L .#checks.x86_64-linux.initrd-ssh-unlock --no-link --no-update-lock-file
 
+      - name: Build HA and Zoo CLIs
+        run: nix build -L .#ci-cli-cache --out-link result-cli-cache --no-update-lock-file
+
+      - name: Publish HA and Zoo CLIs
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: cachix push jessfraz-global-nix "$(readlink result-cli-cache)"
+
       - name: Build Linux packages
         run: nix build -L .#ci-cache --out-link result-ci-cache --no-update-lock-file
 
@@ -90,6 +99,21 @@ jobs:
         with:
           name: jessfraz-global-nix
           skipPush: true
+
+      - name: Build HA and Zoo CLIs
+        run: nix build -L .#ci-cli-cache --out-link result-cli-cache --no-update-lock-file
+
+      - name: Check CLI cache excludes macOS host configuration
+        run: |
+          python3 scripts/check-cache-coverage.py --publication-only --cache result-cli-cache \
+            --host .#darwinConfigurations.macmini.system \
+            --host .#darwinConfigurations.macinator.system
+
+      - name: Publish HA and Zoo CLIs
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: cachix push jessfraz-global-nix "$(readlink result-cli-cache)"
 
       - name: Build macOS packages
         run: nix build -L .#ci-cache --out-link result-ci-cache --no-update-lock-file

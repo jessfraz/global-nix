@@ -452,9 +452,18 @@
         name = "home-packages";
         paths = commonPackages ++ systemSpecificPackages;
       };
+      cacheFarm = name: packages:
+        pkgs.linkFarm name (map (package: {
+            name = builtins.unsafeDiscardStringContext (builtins.baseNameOf package.outPath);
+            path = package;
+          })
+          packages);
+      # Publish these as soon as they're ready, before the rest of ci-cache.
+      cliCache = cacheFarm "ci-cli-cache" (haClis ++ [zooCli]);
       # Public package roots are explicit and independent of host configuration.
       cachePackages =
         [
+          cliCache
           packageBundle
           dotvimWithAwsLc.packages.${system}.editor-tools
           disktreePackage
@@ -531,11 +540,8 @@
         default = packageBundle;
         # Only package outputs belong in the public cache, never generated host
         # configurations or Home Manager generations.
-        ci-cache = pkgs.linkFarm "ci-cache" (map (package: {
-            name = builtins.unsafeDiscardStringContext (builtins.baseNameOf package.outPath);
-            path = package;
-          })
-          cacheOutputs);
+        ci-cli-cache = cliCache;
+        ci-cache = cacheFarm "ci-cache" cacheOutputs;
       }
       // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
         chrome-control = chromeControl;

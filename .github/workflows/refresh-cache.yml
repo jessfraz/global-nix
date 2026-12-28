@@ -1,0 +1,37 @@
+name: Refresh package cache
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      refresh: ${{ steps.probe.outputs.refresh }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Look for missing macOS and Linux packages
+        id: probe
+        run: python3 scripts/check-package-cache.py >> "$GITHUB_OUTPUT"
+
+  refresh:
+    needs: probe
+    if: needs.probe.outputs.refresh == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Reuse the trusted main build and its publication checks
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run nix.yml --ref main
