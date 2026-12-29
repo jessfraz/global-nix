@@ -589,9 +589,7 @@
       assert nixpkgs.lib.hasInfix "10.42.9.7/32" script;
       assert nixpkgs.lib.hasInfix "TCP4-LISTEN:19443,bind=127.0.0.1" relayScript;
       assert nixpkgs.lib.hasInfix "OPENSSL:10.42.9.7:443,verify=0,nosni" relayScript;
-        pkgs.runCommand "tailscale-home-server-daemon-check" {} ''
-          touch "$out"
-        '';
+        import ./tests/tailscale-home-server.nix {inherit pkgs;};
 
     checks.aarch64-darwin.znc-native-state = let
       config = self.darwinConfigurations.macmini.config;
