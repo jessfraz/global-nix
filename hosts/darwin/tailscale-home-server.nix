@@ -26,10 +26,6 @@
     ratgdo-big-garage = mkPlainHttpService "192.168.1.58";
     ratgdo-small-garage = mkPlainHttpService "192.168.1.12";
     ratgdo-gate = mkPlainHttpService "192.168.1.241";
-    plex = {
-      destination = "ha:32400";
-      protocol = "tls-terminated-tcp";
-    };
     irc = {
       destination = "127.0.0.1:12345";
       protocol = "tls-terminated-tcp";
@@ -67,7 +63,7 @@
   jq = lib.getExe pkgs.jq;
   # Always address the system daemon, even if the old GUI client is installed.
   tailscale = "${lib.getExe pkgs.tailscale} --socket=/var/run/tailscaled.socket";
-  retiredTailscaleServices = ["svc:ha" "svc:hb" "svc:matterbridge"];
+  retiredTailscaleServices = ["svc:ha" "svc:hb" "svc:matterbridge" "svc:plex"];
   tailscaleRetiredServiceCommands =
     lib.concatMapStringsSep "\n" (service: ''
       # ${service}
