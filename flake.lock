@@ -388,6 +388,30 @@
         "type": "github"
       }
     },
+    "ha-shop": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798660227,
+        "narHash": "sha256-K+o0IEFEd8kSz06tc1lqikagNTwK21Y+8YYnDkPlahY=",
+        "owner": "KittyCAD",
+        "repo": "ha-shop",
+        "rev": "16a62cb6dbfdb98603b66cf61786e8d34ff8a673",
+        "type": "github"
+      },
+      "original": {
+        "owner": "KittyCAD",
+        "ref": "main",
+        "repo": "ha-shop",
+        "type": "github"
+      }
+    },
     "ha-utilities": {
       "inputs": {
         "nixpkgs": [
@@ -409,6 +433,30 @@
         "owner": "jessfraz",
         "ref": "main",
         "repo": "ha-utilities",
+        "type": "github"
+      }
+    },
+    "haas-stats": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798657198,
+        "narHash": "sha256-lJ28KC5HPGa+stnik8bgFdPF1wRDZgUZMqbfNuCumkI=",
+        "owner": "KittyCAD",
+        "repo": "haas-stats",
+        "rev": "dd136b7b150cec84618fe86bad81c1571a2914e5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "KittyCAD",
+        "ref": "main",
+        "repo": "haas-stats",
         "type": "github"
       }
     },
@@ -623,7 +671,9 @@
         "ha-maintenance": "ha-maintenance",
         "ha-packages": "ha-packages",
         "ha-property": "ha-property",
+        "ha-shop": "ha-shop",
         "ha-utilities": "ha-utilities",
+        "haas-stats": "haas-stats",
         "home-manager": "home-manager_2",
         "modeling-app": "modeling-app",
         "nix-darwin": "nix-darwin",
