@@ -73,6 +73,18 @@
       inputs.rust-overlay.follows = "rust-overlay";
     };
 
+    ha-shop = {
+      url = "github:KittyCAD/ha-shop/main";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "rust-overlay";
+    };
+
+    haas-stats = {
+      url = "github:KittyCAD/haas-stats/main";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "rust-overlay";
+    };
+
     ha-packages = {
       url = "github:jessfraz/ha-packages/main";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -144,6 +156,8 @@
     zoo-cli,
     codex,
     switchboard,
+    ha-shop,
+    haas-stats,
     ha-packages,
     ha-downloads,
     ha-maintenance,
@@ -337,6 +351,8 @@
         switchboardPackages.plaid
         switchboardPackages.schwab
       ];
+      shopCli = ha-shop.packages.${system}.ha-shop;
+      haasCli = haas-stats.packages.${system}.haas-stats;
       packagesCli = withNativeLibraries [pkgs.aws-lc pkgs.sqlite] ha-packages.packages.${system}.ha-packages;
       maintenanceCli = withNativeLibraries [pkgs.aws-lc pkgs.sqlite] ha-maintenance.packages.${system}.ha-maintenance;
       filevaultCli = withNativeLibraries [pkgs.aws-lc pkgs.sqlite] ha-filevault.packages.${system}.ha-filevault;
@@ -351,7 +367,7 @@
       );
       mailCli = withNativeLibraries [pkgs.aws-lc pkgs.sqlite] ha-mail.packages.${system}.ha-mail;
       propertyCli = withNativeLibraries [pkgs.aws-lc pkgs.sqlite] ha-property.packages.${system}.ha-property;
-      haClis = [packagesCli maintenanceCli filevaultCli downloadsCli closetCli utilitiesCli mailCli propertyCli];
+      haClis = [shopCli haasCli packagesCli maintenanceCli filevaultCli downloadsCli closetCli utilitiesCli mailCli propertyCli];
       flakehubCli = fh.packages.${pkgs.stdenv.hostPlatform.system}.default;
       gwsPackage = pkgs.gws.overrideAttrs (old: {
         patches = (old.patches or []) ++ [./pkgs/gws-header-case.patch];
@@ -517,6 +533,8 @@
         cachePackages;
     in
       {
+        ha-shop = shopCli;
+        haas-stats = haasCli;
         ha-packages = packagesCli;
         ha-maintenance = maintenanceCli;
         ha-filevault = filevaultCli;

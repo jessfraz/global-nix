@@ -5,7 +5,7 @@
 }: let
   hasKiCad = lib.any (package: lib.hasPrefix "kicad" (package.pname or package.name));
   hasOrcaSlicer = lib.any (package: lib.hasPrefix "orca-slicer" (package.pname or package.name));
-  haCliNames = ["ha-packages" "ha-maintenance" "ha-filevault" "ha-downloads" "ha-closet" "ha-utilities" "ha-mail" "ha-property"];
+  haCliNames = ["ha-shop" "haas-stats" "ha-packages" "ha-maintenance" "ha-filevault" "ha-downloads" "ha-closet" "ha-utilities" "ha-mail" "ha-property"];
   hasHaClis = system: packages:
     lib.all (name: lib.any (package: package.outPath == self.packages.${system}.${name}.outPath) packages) haCliNames;
   hasCliCache = system: let

@@ -158,11 +158,18 @@ Nix.
 
 ## Home Assistant API CLIs
 
-The shared package set includes `ha-packages`, `ha-maintenance`, `ha-filevault`,
+The shared package set includes `ha-shop`, `haas-stats`,
+`ha-packages`, `ha-maintenance`, `ha-filevault`,
 `ha-downloads`, `ha-closet`, `ha-utilities`, `ha-mail`, and `ha-property`, built by
 their owning repositories. Use `--help` for commands and connection options.
 FileVault and Downloads expose read-only status. Credentials stay outside Nix
 and Git.
+
+For a shop instance, select that instance's credentials and run
+`ha-shop --transport home-assistant list`. To inspect or extend a private
+collector file, use `haas-stats --config collector.toml machines list` or
+`haas-stats --config collector.toml machines add --help`. Neither enrollment
+command talks to a controller.
 
 Use the selected Home Assistant credential for native integration access:
 
@@ -179,6 +186,7 @@ fetch-home-assistant -- ha-property --transport home-assistant summary
 To install just these tools without activating unrelated host changes:
 
 ```sh
+nix profile install .#ha-shop .#haas-stats
 nix profile install .#ha-packages .#ha-maintenance .#ha-filevault .#ha-downloads
 nix profile install .#ha-closet .#ha-utilities .#ha-mail .#ha-property
 ```
