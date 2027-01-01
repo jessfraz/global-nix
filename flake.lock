@@ -398,11 +398,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798778579,
-        "narHash": "sha256-N3vR4YqfbyXegk4otPqviqFHM5/fiKObVGNmpFbUhlY=",
+        "lastModified": 1798835625,
+        "narHash": "sha256-ouo6H+q7AgZYHshjwcsal5UhCwo9nRzv5wILvXUzLjk=",
         "owner": "KittyCAD",
         "repo": "ha-shop",
-        "rev": "f86a4311d4911d59f90d3ee460b8ba14063a05c6",
+        "rev": "5b252cf2daae8407ca50b1392827306fbe8941e9",
         "type": "github"
       },
       "original": {
